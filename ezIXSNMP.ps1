@@ -1,6 +1,6 @@
-﻿#requires -Version 5.1
+#requires -Version 5.1
 # ============================================================
-# ezIXSNMP 0.8.3  |  pon250.blogspot.com
+# ezIXSNMP 0.8.4.5  |  pon250.blogspot.com
 #
 # 対応検証機器: NEC IX2106
 # 検証環境: Windows 11 / IX2106 Ver.10.9.35
@@ -8,16 +8,16 @@
 # ご利用は自己責任でお願いします。
 #
 # 改変・再配布は自由です。
-# このスクリプトをベースにした派生版にも、オリジナル表記を残していただけるとうれしいです。
+# こちらをベースとしたスクリプトは、オリジナル表記をなるべく残してください。
 # ============================================================
 
-# -------------------- User settings --------------------
 $Language      = 0                 # 0: Japanese / 1: English
 $RouterIP      = '192.168.1.254'
 $Community     = 'IxMon_7aQ!29zR#'
 $Interval      = 5                 # SNMP polling interval (seconds)
 $HistoryPoints = 25
 $InitialHeightRatio = 0.30         # Initial window height / screen height
+$DebugMode = 0                     # 0: Hide double-click console / 1: Keep it visible
 
 # Interface indexes and OIDs inherited from the supplied monitor.ps1
 $OID_TRAFFIC_IN4  = '1.3.6.1.2.1.31.1.1.1.6.405'
@@ -186,13 +186,43 @@ public class HentekoWidgetForm : Form {
 }
 '@
 
-$consoleHandle = [HentekoNative]::GetConsoleWindow()
-if ($consoleHandle -ne [IntPtr]::Zero) {
-    [void][HentekoNative]::ShowWindow($consoleHandle, 0)
+# For a direct Explorer launch, restart this script in a separate hidden
+# PowerShell process. The original launcher then exits, leaving no console
+# process/window behind in the taskbar.
+# A child marker prevents the relaunched process from starting itself again.
+$isEzIXSNMPChild = @($args) -contains '-EzIXSNMPChild'
+$parentIsExplorer = $false
+try {
+    $currentProcess = Get-CimInstance Win32_Process -Filter "ProcessId = $PID"
+    if ($currentProcess.ParentProcessId) {
+        $parentProcess = Get-CimInstance Win32_Process -Filter "ProcessId = $($currentProcess.ParentProcessId)"
+        $parentIsExplorer = ($parentProcess.Name -ieq 'explorer.exe')
+    }
+} catch {
+    # If the launch method cannot be confirmed, leave the current process alone.
+}
+
+if (($DebugMode -eq 0) -and $parentIsExplorer -and (-not $isEzIXSNMPChild)) {
+    try {
+        $powerShellExe = (Get-Process -Id $PID).Path
+        $scriptArgument = '"{0}"' -f $PSCommandPath
+        Start-Process -FilePath $powerShellExe -WindowStyle Hidden `
+            -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $scriptArgument, '-EzIXSNMPChild') |
+            Out-Null
+        exit
+    } catch {
+        # Fallback: keep the widget usable even if the hidden relaunch fails.
+        $consoleHandle = [HentekoNative]::GetConsoleWindow()
+        if ($consoleHandle -ne [IntPtr]::Zero) {
+            [void][HentekoNative]::ShowWindow($consoleHandle, 0)
+        }
+    }
 }
 
 $script:history = [System.Collections.Generic.List[object]]::new()
 $script:last = [ordered]@{ in4=0.0; out4=0.0; in6=0.0; out6=0.0; nat=0; temp=$null }
+# Keep only successful NAT samples from the most recent two minutes (maximum 24 samples).
+$script:natSamples = [System.Collections.Generic.List[object]]::new()
 $script:trafficOK = $false
 $script:natOK = $false
 $script:previousCounters = $null
@@ -316,7 +346,7 @@ $form.Add_MouseMove({
     $hoverNow = ($e.X -ge ($form.ClientSize.Width-44) -and $e.Y -ge 0 -and $e.Y -le 42)
     if($hoverNow -ne $script:closeHover){$script:closeHover=$hoverNow; $form.Invalidate()}
 
-    $footerText = 'pon250.blogspot.com   ezIXSNMP   0.8.3'
+    $footerText = 'pon250.blogspot.com   ezIXSNMP   0.8.4.5'
     $ff = [Drawing.Font]::new('Segoe UI', 8.5, [Drawing.FontStyle]::Regular)
     $measureBitmap = [Drawing.Bitmap]::new(1,1)
     $mg = [Drawing.Graphics]::FromImage($measureBitmap)
@@ -340,7 +370,7 @@ $form.Add_MouseUp({
     if($e.Button -ne [Windows.Forms.MouseButtons]::Left){return}
     if($e.X -ge ($form.ClientSize.Width-44) -and $e.Y -le 42){$form.Close(); return}
 
-    $footerText = 'pon250.blogspot.com   ezIXSNMP   0.8.3'
+    $footerText = 'pon250.blogspot.com   ezIXSNMP   0.8.4.5'
     $ff = [Drawing.Font]::new('Segoe UI', 8.5, [Drawing.FontStyle]::Regular)
     $measureBitmap = [Drawing.Bitmap]::new(1,1)
     $mg = [Drawing.Graphics]::FromImage($measureBitmap)
@@ -413,7 +443,12 @@ $form.Add_Paint({
     )
     $natSeries=@(@{Values=$nat; Color=[Drawing.Color]::FromArgb(192,132,252)})
     Draw-Graph $g $r1 'TRAFFIC (Down Up Mbps)' $tStatus $trafficSeries $trafficLabel 'traffic'
-    Draw-Graph $g $r2 'NAT SESSIONS' $nStatus $natSeries ('{0:N0}' -f $script:last.nat) 'center'
+    $natPeak=$script:last.nat
+    if($script:natSamples.Count -gt 0){
+        $natPeak=($script:natSamples | Measure-Object -Property Value -Maximum).Maximum
+    }
+    $natValueText=('{0:N0} ({1:N0})' -f $script:last.nat,$natPeak)
+    Draw-Graph $g $r2 'NAT SESSIONS (peak)' $nStatus $natSeries $natValueText 'center'
 
     # Subtle three-stroke resize grip.
     $gripPen = [Drawing.Pen]::new([Drawing.Color]::FromArgb(115,150,155,165), 1.4)
@@ -428,7 +463,7 @@ $form.Add_Paint({
 
     # Small, low-contrast product signature at the bottom-right.
     # Keep clear of the resize grip.
-    $footerText = 'pon250.blogspot.com   ezIXSNMP   0.8.3'
+    $footerText = 'pon250.blogspot.com   ezIXSNMP   0.8.4.5'
     $footerFont = [Drawing.Font]::new('Segoe UI', 8.5, [Drawing.FontStyle]::Regular)
     $footerBrush = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(125,145,150,158))
     $footerSize = $g.MeasureString($footerText, $footerFont)
@@ -464,7 +499,17 @@ function Invoke-Poll {
             $script:previousCounters=$c; $script:previousAt=$now
         }
         $script:trafficOK=$trafficValid
-        if($null -ne $napt){$script:last.nat=$napt; $script:natOK=$true}else{$script:natOK=$false}
+        if($null -ne $napt){
+            $script:last.nat=$napt
+            $script:natOK=$true
+            $sampleAt=Get-Date
+            $script:natSamples.Add([pscustomobject]@{At=$sampleAt; Value=[long]$napt})
+            $cutoff=$sampleAt.AddMinutes(-2)
+            while($script:natSamples.Count -gt 0 -and $script:natSamples[0].At -lt $cutoff){
+                $script:natSamples.RemoveAt(0)
+            }
+            while($script:natSamples.Count -gt 24){$script:natSamples.RemoveAt(0)}
+        }else{$script:natOK=$false}
         if($null -ne $temp){$script:last.temp=$temp}
         if($trafficValid -or $null -ne $napt){
             $script:history.Add([pscustomobject]@{in4=$script:last.in4;out4=$script:last.out4;in6=$script:last.in6;out6=$script:last.out6;nat=[double]$script:last.nat})
@@ -483,3 +528,7 @@ $timer.Add_Tick({
 $form.Add_Shown({ Invoke-Poll; $script:nextPoll=(Get-Date).AddSeconds($Interval); $timer.Start() })
 $form.Add_FormClosing({ $timer.Stop(); $timer.Dispose() })
 [void]$form.ShowDialog()
+
+if (-not $isEzIXSNMPChild) {
+    Read-Host "Enterキーを押すと終了します"
+}
