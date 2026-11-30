@@ -163,6 +163,6 @@ https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.core/ab
 利用・改変・再配布については、同梱の LICENSE を確認してください。
 
 ==================================================
-ezIXSNMP Version 0.8.3 / Beta
+ezIXSNMP Version 0.8.4.5
 pon250.blogspot.com
 ==================================================
