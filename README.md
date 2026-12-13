@@ -29,8 +29,6 @@ NAT Sessionsは「現在値（直近2分間のピーク値）」の形式で表�
 
 ![ezIXSNMPの画面](screenshot_0845.png)
 
-![ezIXSNMPの画面（別表示）](screenshot2.png)
-
 ## 動作環境
 
 動作確認済みの環境は次のとおりです。
