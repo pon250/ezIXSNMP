@@ -61,6 +61,12 @@ snmp-agent ip community <任意のコミュニティ名> view open-view
 
 ※ SNMP v2cのコミュニティ名は暗号化されません。アクセス元を必要なPCに制限し、インターネットなど外部に不用意に公開しないでください。
 
+■ ファイルの文字コードについて
+
+ezIXSNMP.ps1 は UTF-8（BOM付き）で保存してください。
+Windows PowerShell 5.1では、BOMのないUTF-8（UTF-8N）を正しく判定できず、日本語のコメントや文字列が文字化けする場合があります。
+テキストエディターで再保存する場合も、文字コードを UTF-8（BOM付き）にしてください。
+
 ■ PowerShellスクリプト（PS1）側の設定
 
 ezIXSNMP.ps1 をテキストエディターで開き、冒頭の User settings を確認します。
