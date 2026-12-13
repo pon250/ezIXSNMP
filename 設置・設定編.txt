@@ -10,15 +10,15 @@ ezIXSNMPは、NEC UNIVERGE IXシリーズのルーター情報を表示する、
 
 IPv4 / IPv6 Traffic、NAT Sessions、ルーター内部温度をグラフや数値で表示します。
 
-PowerShellスクリプト1本で動作します。
-ブラウザーやWebView2、外部ライブラリなどは使用していません。
+本体はPowerShellスクリプトです。ブラウザー、WebView2、外部ライブラリなどは使用していません。
+簡易起動用として、PowerShellのコンソールを表示せずに起動するVBSランチャーも用意しています。
 
 ■ 動作確認環境
 
-OS       ：Windows 11(標準powershell 5.1)
+OS       ：Windows 11（Windows PowerShell 5.1）
 ルーター ：NEC UNIVERGE IX2106
 ファーム ：Ver.10.9.35
-接続方式：PPPoE
+接続方式 ：PPPoE
 
 上記以外の機種・環境での動作は未確認です。
 機種・ファームウェア・ネットワーク構成によっては、取得できない情報があります。
@@ -32,7 +32,7 @@ VLAN、IPsec、VPN、セキュリティソフトなどを利用している環�
 ■ 準備するもの
 
 ・Windows 11
-・PowerShell 5.1 (現状、PowerShell 7では動作しません)
+・Windows PowerShell 5.1（現状、PowerShell 7では動作確認できていません）
 ・NEC UNIVERGE IXシリーズルーター
 ・ルーターのIPアドレス
 ・SNMPコミュニティ名
@@ -50,7 +50,7 @@ IXルーターのWeb-UI、コマンド入力画面からも設定できます。
 snmp-agent view open-view 1.3.6.1
 snmp-agent view open-view 1.3.6.1.4.1
 snmp-agent ip enable
-snmp-agent ip community IxMon_7aQ!29zR# view open-view
+snmp-agent ip community <任意のコミュニティ名> view open-view
 --------------------------------------------------
 
 ・コミュニティ名は任意の文字列に変更してください。
@@ -61,7 +61,7 @@ snmp-agent ip community IxMon_7aQ!29zR# view open-view
 
 ※ SNMP v2cのコミュニティ名は暗号化されません。アクセス元を必要なPCに制限し、インターネットなど外部に不用意に公開しないでください。
 
-■ PowerShellスクリプト(PS1)側の設定
+■ PowerShellスクリプト（PS1）側の設定
 
 ezIXSNMP.ps1 をテキストエディターで開き、冒頭の User settings を確認します。
 
@@ -88,8 +88,8 @@ $InitialHeightRatio
 起動時のウィンドウ高さを画面高さに対する比率で指定します。
 
 $DebugMode
-ダブルクリック起動時のコンソール表示を指定します。
-0：コンソールを非表示
+PS1をエクスプローラーから直接ダブルクリックした場合のコンソール表示を指定します。
+0：通常起動（コンソールを非表示）
 1：コンソールを表示
 
 PowerShellのプロンプトから実行した場合、呼び出し元のコンソールには影響しません。
@@ -105,16 +105,39 @@ UDPポート161
 
 Windowsファイアウォールやネットワーク機器で通信が遮断されている場合は、必要な通信を許可してください。
 
-■ PowerShellの実行・起動方法
+■ 起動方法
 
-ezIXSNMP.ps1 は、Windows PowerShell 5.1で動作します。
+ezIXSNMPは、PS1を直接起動する方法と、VBSランチャーから起動する方法があります。
 
-【エクスプローラーからダブルクリックで起動】
-PS1ファイルを直接ダブルクリックして起動できます。`$DebugMode = 0` の場合は、起動用コンソールを非表示にしてウィジェットを表示します。`$DebugMode = 1` の場合はコンソールも表示します。
+【方法1：VBSランチャーから起動（簡易起動）】
 
-PowerShellのプロンプトから実行した場合は、呼び出し元のコンソールをそのまま残します。
+1. ezIXSNMP.ps1 と ezIXSNMP.vbs を同じフォルダーに置きます。
+2. ezIXSNMP.vbs をダブルクリックします。
+3. PowerShellのコンソール画面を表示せずに、ezIXSNMPが起動します。
 
-【方法1：PowerShellから起動】
+VBSランチャーは、自分自身のファイル名と場所を基準に、同じフォルダー内の同名PS1を探して起動します。
+そのため、フォルダーの場所は任意です。VBSとPS1のファイル名（拡張子を除く部分）を揃えておけば、名前を変更しても利用できます。
+
+例：
+ezIXSNMP.vbs → ezIXSNMP.ps1
+myMonitor.vbs → myMonitor.ps1
+
+VBSファイル内の consoleMode で、PowerShellコンソールの表示方法を変更できます。
+
+consoleMode = 0：コンソール非表示（通常利用）
+consoleMode = 1：コンソール表示（デバッグ用）
+
+※ VBSランチャーは、PowerShellの実行ポリシーを恒久的に変更しません。起動するPowerShellプロセスに対して -ExecutionPolicy Bypass を指定します。
+※ この指定は実行ポリシーの設定変更ではありませんが、そのプロセスでは実行ポリシーによるスクリプト制限を回避します。内容を理解したうえで利用してください。グループポリシーなど、より優先度の高い設定が適用されている環境では起動できない場合があります。
+※ VBSランチャーを使わず、PS1を直接起動することもできます。
+
+【方法2：PS1を直接起動】
+
+エクスプローラーで ezIXSNMP.ps1 をダブルクリックします。
+$DebugMode = 0 の場合は、起動用コンソールを非表示にしてウィジェットを表示します。
+$DebugMode = 1 の場合はコンソールも表示します。
+
+【方法3：PowerShellから起動】
 
 PowerShellを起動し、次の形式でコマンドを実行してください。
 
@@ -126,30 +149,26 @@ PowerShellを起動し、次の形式でコマンドを実行してください�
 
 となります。
 
-【方法2：BATファイルから起動】
-
-毎回PowerShellでコマンドを入力するのが面倒な場合は、起動用のBATファイルを作成できます。
-
-1. メモ帳を開き、以下の内容を入力します。
-
-@echo off
-powershell.exe -NoProfile -File "%~dp0ezIXSNMP.ps1"
-
-2. ezIXSNMP.ps1 と同じフォルダーに、ファイル名を ezIXSNMP.bat として保存します。
-
-3. 作成した ezIXSNMP.bat をダブルクリックすると起動できます。
-
-※ BATファイルは配布物には含まれていません。必要な場合に、ご自身で作成してください。
-
-【実行ポリシーについて】
+■ PowerShellの実行ポリシーについて
 
 PowerShellの実行ポリシーによって、スクリプトの起動が制限される場合があります。
 
-その場合は、PowerShellの実行ポリシーやセキュリティ設定をご確認ください。設定の変更は、内容と影響を理解したうえで、ご自身の判断で行ってください。
+実行ポリシーの確認や変更は、利用者ご自身の環境と判断に合わせて行ってください。
+本ソフトウェアがWindowsの実行ポリシー、レジストリ、ファイルの関連付けなどを変更することはありません。
+
+VBSランチャーは、Windows側の設定を恒久的に変更せずに起動するための選択肢です。ただし、-ExecutionPolicy Bypass を使用するため、その指定の意味を理解したうえで利用してください。
+
+実行ポリシーの仕組みや設定については、Microsoftの公式ドキュメントを確認してください。
 
 参考：Microsoft Learn
 PowerShell の実行ポリシーについて
 https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.core/about/about_execution_policies
+
+■ VBSランチャーについて
+
+VBScriptはMicrosoftによる段階的な廃止が予定されている技術です。将来のWindows環境では、標準で利用できなくなったり、削除されたりする可能性があります。
+
+VBSランチャーは、手軽な起動方法として用意している補助機能です。将来にわたる動作を保証するものではありません。利用できない場合は、PS1を直接起動してください。
 
 ■ ご注意・ライセンス
 
