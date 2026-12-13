@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 # ============================================================
 # ezIXSNMP 0.8.4.5  |  pon250.blogspot.com
 #
