@@ -11,7 +11,7 @@ ezIXSNMPは、NEC UNIVERGE IXシリーズのルーター情報を表示する、
 IPv4 / IPv6 Traffic、NAT Sessions、ルーター内部温度をグラフや数値で表示します。
 
 本体はPowerShellスクリプトです。ブラウザー、WebView2、外部ライブラリなどは使用していません。
-簡易起動用として、PowerShellのコンソールを表示せずに起動するVBSランチャーも用意しています。
+簡易起動用として、PowerShellのコンソールを表示せずに起動するJSランチャーも用意しています。
 
 ■ 動作確認環境
 
@@ -113,29 +113,29 @@ Windowsファイアウォールやネットワーク機器で通信が遮断さ�
 
 ■ 起動方法
 
-ezIXSNMPは、PS1を直接起動する方法と、VBSランチャーから起動する方法があります。
+ezIXSNMPは、PS1を直接起動する方法と、JSランチャーから起動する方法があります。
 
-【方法1：VBSランチャーから起動（簡易起動）】
+【方法1：JSランチャーから起動（簡易起動）】
 
-1. ezIXSNMP.ps1 と ezIXSNMP.vbs を同じフォルダーに置きます。
-2. ezIXSNMP.vbs をダブルクリックします。
+1. ezIXSNMP.ps1 と ezIXSNMP.js を同じフォルダーに置きます。
+2. ezIXSNMP.js をダブルクリックします。
 3. PowerShellのコンソール画面を表示せずに、ezIXSNMPが起動します。
 
-VBSランチャーは、自分自身のファイル名と場所を基準に、同じフォルダー内の同名PS1を探して起動します。
-そのため、フォルダーの場所は任意です。VBSとPS1のファイル名（拡張子を除く部分）を揃えておけば、名前を変更しても利用できます。
+JSランチャーは、自分自身のファイル名と場所を基準に、同じフォルダー内の同名PS1を探して起動します。
+そのため、フォルダーの場所は任意です。JSとPS1のファイル名（拡張子を除く部分）を揃えておけば、名前を変更しても利用できます。
 
 例：
-ezIXSNMP.vbs → ezIXSNMP.ps1
-myMonitor.vbs → myMonitor.ps1
+ezIXSNMP.js → ezIXSNMP.ps1
+myMonitor.js → myMonitor.ps1
 
-VBSファイル内の consoleMode で、PowerShellコンソールの表示方法を変更できます。
+JSファイル内の console_mode で、PowerShellコンソールの表示方法を変更できます。
 
-consoleMode = 0：コンソール非表示（通常利用）
-consoleMode = 1：コンソール表示（デバッグ用）
+console_mode = 0：コンソール非表示（通常利用）
+console_mode = 1：コンソール表示（デバッグ用）
 
-※ VBSランチャーは、PowerShellの実行ポリシーを恒久的に変更しません。起動するPowerShellプロセスに対して -ExecutionPolicy Bypass を指定します。
+※ JSランチャーは、PowerShellの実行ポリシーを恒久的に変更しません。起動するPowerShellプロセスに対して -ExecutionPolicy Bypass を指定します。
 ※ この指定は実行ポリシーの設定変更ではありませんが、そのプロセスでは実行ポリシーによるスクリプト制限を回避します。内容を理解したうえで利用してください。グループポリシーなど、より優先度の高い設定が適用されている環境では起動できない場合があります。
-※ VBSランチャーを使わず、PS1を直接起動することもできます。
+※ JSランチャーを使わず、PS1を直接起動することもできます。
 
 【方法2：PS1を直接起動】
 
@@ -162,7 +162,7 @@ PowerShellの実行ポリシーによって、スクリプトの起動が制限�
 実行ポリシーの確認や変更は、利用者ご自身の環境と判断に合わせて行ってください。
 本ソフトウェアがWindowsの実行ポリシー、レジストリ、ファイルの関連付けなどを変更することはありません。
 
-VBSランチャーは、Windows側の設定を恒久的に変更せずに起動するための選択肢です。ただし、-ExecutionPolicy Bypass を使用するため、その指定の意味を理解したうえで利用してください。
+JSランチャーは、Windows側の設定を恒久的に変更せずに起動するための選択肢です。ただし、-ExecutionPolicy Bypass を使用するため、その指定の意味を理解したうえで利用してください。
 
 実行ポリシーの仕組みや設定については、Microsoftの公式ドキュメントを確認してください。
 
@@ -170,11 +170,15 @@ VBSランチャーは、Windows側の設定を恒久的に変更せずに起動�
 PowerShell の実行ポリシーについて
 https://learn.microsoft.com/ja-jp/powershell/module/microsoft.powershell.core/about/about_execution_policies
 
-■ VBSランチャーについて
+■ JSランチャーについて
 
-VBScriptはMicrosoftによる段階的な廃止が予定されている技術です。将来のWindows環境では、標準で利用できなくなったり、削除されたりする可能性があります。
+JSランチャーはWindows Script HostのJScriptで動作します。ソースには日本語などの非ASCII文字を含めず、ASCII文字だけで記述しています。Windows Script Hostで文字コードの解釈に差が出ないよう、保存する場合はANSI（日本語Windowsでは通常Shift-JIS）を使用してください。
 
-VBSランチャーは、手軽な起動方法として用意している補助機能です。将来にわたる動作を保証するものではありません。利用できない場合は、PS1を直接起動してください。
+ランチャーは同名のPS1を起動するだけです。起動後の処理や終了動作には干渉しません。
+
+console_mode = 0 の場合はコンソールを非表示にして起動し、PS1の処理終了後にPowerShellも終了します。console_mode = 1 の場合はコンソールを表示し、-NoExit により処理終了後もPowerShellの画面を残します。
+
+JSランチャーが利用できない環境では、PS1を直接起動してください。
 
 ■ ご注意・ライセンス
 
