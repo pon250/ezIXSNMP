@@ -529,6 +529,3 @@ $form.Add_Shown({ Invoke-Poll; $script:nextPoll=(Get-Date).AddSeconds($Interval)
 $form.Add_FormClosing({ $timer.Stop(); $timer.Dispose() })
 [void]$form.ShowDialog()
 
-if (-not $isEzIXSNMPChild) {
-    Read-Host "Enterキーを押すと終了します"
-}
