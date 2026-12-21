@@ -15,7 +15,7 @@ if (!fso.FileExists(ps1Path)) {
     WScript.Quit(1);
 }
 
-var command = 'powershell.exe -NoProfile ';
+var command = 'powershell.exe -NoProfile -ExecutionPolicy Bypass ';
 
 if (console_mode === 1) {
     command += '-NoExit -STA -File "' + ps1Path + '"';
