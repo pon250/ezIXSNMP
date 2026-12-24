@@ -42,7 +42,7 @@ NAT Sessionsは「現在値（直近2分間のピーク値）」の形式で表�
 
 ### 接続方式と対応状況
 
-- **現行公開版（0.8.4.5）**：IX2106 / PPPoE環境で動作確認しています。IPv4 Traffic、IPv6 Traffic、NAT Sessionsの取得先は、検証環境のインターフェース構成に基づいています。
+- **現行公開版（0.8.4.5）**：IX2106 / PPPoE環境で動作確認しています。IPv4 TrafficはGigaEthernet0.1（ifIndex 405）、IPv6 TrafficはGigaEthernet0.2（ifIndex 406）、NAT SessionsはWAN側のifIndex 405を参照します。
 - **ローカルルーターモード**：別途、IX2105でWAN側 GigaEthernet0.0（ifIndex 403）、LAN側 GigaEthernet1.0（ifIndex 404）の構成を確認しています。ただし、これはインターフェース構成の確認であり、現行公開版ezIXSNMPの対応を意味しません。現行版はPPPoE環境を前提としているため、そのままではローカルルーターモードに対応しません。
 - **MAP-E**：未対応です。今後の検討候補です。
 
