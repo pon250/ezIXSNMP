@@ -25,7 +25,12 @@ OS       ：Windows 11（Windows PowerShell 5.1）
 
 ■ 接続方式とインターフェースについて
 
-現行公開版（0.8.4.5）は、IX2106 / PPPoE環境での動作を確認しています。SNMPで参照するインターフェース番号は、この検証環境に合わせています。
+現行公開版（0.8.4.5）は、IX2106 / PPPoE環境での動作を確認しています。
+IPv4 Traffic：GigaEthernet0.1（ifIndex 405）
+IPv6 Traffic：GigaEthernet0.2（ifIndex 406）
+NAT Sessions：WAN側のifIndex 405
+
+SNMPで参照するインターフェース番号は、この検証環境に合わせています。
 
 別途、IX2105のローカルルーターモードで、次のインターフェース構成を確認しています。
 
